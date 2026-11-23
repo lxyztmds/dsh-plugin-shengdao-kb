@@ -69,7 +69,8 @@ SQLite 的 `trigram` 分词器**无法匹配少于 3 个字符的查询**，而�
 2. 环境变量 `SHENGDAO_KB_DB`
 3. `<插件目录>/data/corpus.sqlite`
 4. `<插件目录>/../data/corpus.sqlite`
-5. `<插件目录>/../../圣经注释/kb/data/corpus.sqlite`
+5. `<插件目录>/../../shengdao-kb/kb/data/corpus.sqlite`
+6. `<插件目录>/../../圣经注释/kb/data/corpus.sqlite`（旧布局，兼容用）
 
 ## 安装（本地插件）
 

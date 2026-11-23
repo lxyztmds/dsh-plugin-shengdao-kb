@@ -16,7 +16,12 @@ import { mkFts } from '../lib/kb.js'
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const PLUGIN = path.dirname(HERE)
 const OUT = path.join(PLUGIN, 'data', 'docs.sqlite')
-const SRC = process.argv[2] ?? path.join(PLUGIN, '..', 'data', 'docs.jsonl')
+const CANDIDATES = [
+  process.argv[2],
+  path.join(PLUGIN, '..', '..', 'shengdao-kb', 'kb', 'data', 'docs.jsonl'),
+  path.join(PLUGIN, '..', 'data', 'docs.jsonl'),
+].filter(Boolean)
+const SRC = CANDIDATES.find((p) => fs.existsSync(p)) ?? CANDIDATES[0]
 
 if (!fs.existsSync(SRC)) {
   console.error(`找不到 ${SRC}；请传入 docs.jsonl 的路径。`)

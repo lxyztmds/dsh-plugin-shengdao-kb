@@ -1,0 +1,8 @@
+node_modules/
+test/stubs/node_modules/
+selftest-report.txt
+data/corpus.sqlite
+data/*.sqlite-wal
+data/*.sqlite-shm
+*.log
+*.bak-*

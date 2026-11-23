@@ -1,0 +1,54 @@
+{
+  "name": "dsh-plugin-shengdao-kb",
+  "version": "1.1.0",
+  "description": "把《SDA圣经注释》(66卷, 含和合本经文) 与怀爱伦著作接入 DeepSeek Harness：提供 kb_verse / kb_search / kb_chapter 等原生检索工具。",
+  "author": "圣道知识库",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json",
+    "./kb": "./lib/kb.js"
+  },
+  "files": [
+    "lib",
+    "data",
+    "scripts",
+    "docs",
+    "cordis.patch.yml",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node test/selftest.mjs",
+    "build:docs": "node scripts/build-docs.mjs"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "bible",
+    "commentary",
+    "sda",
+    "knowledge-base",
+    "cordis"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": ">=0.1.5-rc.1",
+    "@deepseek-ai/schemastery": "^3.18.2"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-tools": {
+      "optional": true
+    }
+  }
+}

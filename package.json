@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-shengdao-kb",
-  "version": "1.1.0",
+  "version": "1.1.2",
   "description": "把《SDA圣经注释》(66卷, 含和合本经文) 与怀爱伦著作接入 DeepSeek Harness：提供 kb_verse / kb_search / kb_chapter 等原生检索工具。",
   "author": "圣道知识库",
   "type": "module",

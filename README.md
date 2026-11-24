@@ -114,6 +114,7 @@ lib/index.js         Cordis 插件：Config + apply + 7 个工具注册
 data/docs.sqlite     随插件发布的文档层库
 scripts/build-docs.mjs  由 docs.jsonl 重建 data/docs.sqlite
 docs/SPEC.md         数据库结构与字段契约
+docs/REBUILD.md      知识库重建流程（ingest → build_db → build-docs → selftest）
 cordis.patch.yml     bundle 补丁层
 test/selftest.mjs    单进程自测
 ```

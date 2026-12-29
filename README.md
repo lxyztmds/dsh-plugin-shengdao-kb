@@ -5,9 +5,12 @@
 并把**文档层**（怀爱伦著作 5 本 / 安德烈圣经注释 67 篇 / 基本信仰二十八条 29 篇，共 101 篇）
 作为 `data/docs.sqlite` 随插件一起发布。
 
+> 两层的分发方式不同：**文档层装好即用**；**主库 `corpus.sqlite`（经文 + 注释，约 134MB）不随公开仓库分发**，需要自备。
+> 没有主库时插件不会整体失效：文档工具照常可用，经文/注释工具会给出明确的配置指引。
+
 - 无第三方运行时依赖，只用 Node 内置 `node:sqlite`
 - 无常驻服务、无端口、无子进程
-- 数据库缺失或路径写错时给出可操作的报错，不会静默降级
+- 主库缺失或路径写错时，文档层继续可用；经文/注释工具明确报错，不把缺库伪装成「0 命中」
 
 ## 工具
 
@@ -62,17 +65,62 @@ SQLite 的 `trigram` 分词器**无法匹配少于 3 个字符的查询**，而�
 | `data/docs.sqlite` | 由 `docs.jsonl` 生成（`npm run build:docs`），101 篇 / 1,983 节 / 约 48MB | ✅ 随仓库 |
 | `corpus.sqlite` | 经文 + 注释 + 交叉引用，约 134MB | ❌ 需自备（见下） |
 
-插件启动时把 `data/docs.sqlite` `ATTACH` 进来，文档检索读它；主库只提供经文与注释。
+主库已加载时把 `data/docs.sqlite` `ATTACH` 进来，文档检索读它；主库只提供经文与注释。
+没有主库时，文档工具直接以只读方式打开自带 `data/docs.sqlite`。
 `corpus.sqlite` 按以下顺序查找：
 
 1. 配置项 `dbPath`（显式配置不存在时直接报错，不回退）
 2. 环境变量 `SHENGDAO_KB_DB`
 3. `<插件目录>/data/corpus.sqlite`
 4. `<插件目录>/../data/corpus.sqlite`
-5. `<插件目录>/../../shengdao-kb/kb/data/corpus.sqlite`
-6. `<插件目录>/../../圣经注释/kb/data/corpus.sqlite`（旧布局，兼容用）
+5. `$DSH_HOME/shengdao-kb/kb/data/corpus.sqlite`（同一台机器上的共享知识库）
+6. `<插件目录>/../../shengdao-kb/kb/data/corpus.sqlite`
+7. `<插件目录>/../../圣经注释/kb/data/corpus.sqlite`（旧布局，兼容用）
 
-## 安装（本地插件）
+### 缺少主库时会怎样
+
+- `kb_docs`、`kb_doc`、`kb_search(scope="docs")` 始终只需自带的 `data/docs.sqlite`。
+- 未配置主库且自动查找不到时，`kb_search` 默认的 `scope=all` 只检索文档层，并在结果的
+  `warnings` 里说明「经文与注释未参与」，不会把它报成三库总命中。
+- `kb_books` / `kb_verse` / `kb_chapter`、`kb_search(scope="bible"|"commentary")` 会抛出
+  `SHENGDAO_KB_MAIN_MISSING`，提示 `corpus.sqlite` 是可选主库并给出配置方法。
+- `kb_stats` 在无主库时返回 `mainAvailable: false`，文档计数照常；`books` 等主库字段是
+  `null`（未获取），不是 0。
+- 显式写了 `dbPath` 但文件不存在时，`kb_search(scope=all)` 和经文工具直接报错，不静默降级到
+  只搜文档；文档工具仍可用，`kb_stats` 会显示配置错误。这样写错的路径不会被悄悄忽略。
+
+## 安装
+
+### 从 GitHub 安装（另一台 DSH）
+
+1. 在 DSH 的插件安装入口填入本仓库地址
+   `https://github.com/lxyztmds/dsh-plugin-shengdao-kb`，按界面提示安装并重启 DSH。
+2. 安装完成后**先验证文档层**：
+   - `kb_stats()` 应返回 `mainAvailable: false`、`docs: 101`，或者主库已找到时 `mainAvailable: true`；
+   - `kb_docs()` 应列出 101 篇文档，`kb_doc(1)` 能读到分节正文；
+   - `kb_search({ q: '安息日', scope: 'docs' })` 应有文档命中。
+3. 需要经文与注释时，把已有知识库的 `corpus.sqlite`（约 134MB）**私下复制**到那台机器，
+   然后任选一种配置：
+   - **环境变量**：启动 DSH 前设置 `SHENGDAO_KB_DB` 为该文件的绝对路径；
+   - **profile 配置**：在 profile 的 `cordis.patch.yml` 里给插件行补上绝对路径：
+
+     ```yaml
+     - id: shengdao-kb
+       config:
+         dbPath: D:/path/to/corpus.sqlite
+         maxOutputChars: 30000
+       disabled: false
+     ```
+
+   改完重启 DSH。若另一台 DSH 与知识库在同一台机器、`DSH_HOME` 相同且沿用
+   `$DSH_HOME/shengdao-kb/kb/data/corpus.sqlite` 的布局，会自动找到，无需再写配置。
+4. 再调用 `kb_stats()`：`mainAvailable` 应为 `true`，`kb_verse('创世记', 1, 1)` 应返回正文和注释。
+   也可在插件目录运行 `npm run doctor` 查看「文档层 / 主库」各自是否就绪。
+
+> 不要把 `corpus.sqlite` 上传到公开仓库：它超过 GitHub 单文件 100MB 限制，且其中的注释、怀爱伦著作
+> 等语料不在代码的 MIT 授权范围内。跨机器使用时请私下复制文件，不要通过公开仓库分发。
+
+### 本地目录安装（开发）
 
 1. 在 profile 的 `package.json` 里加一条依赖（`file:` 指向本目录）：
 
@@ -92,18 +140,22 @@ SQLite 的 `trigram` 分词器**无法匹配少于 3 个字符的查询**，而�
 
 | 字段 | 默认 | 说明 |
 |---|---|---|
-| `dbPath` | `''` | `corpus.sqlite` 绝对路径。留空则按上面的顺序自动查找。 |
+| `dbPath` | `''` | 主库 `corpus.sqlite`（经文/注释）的绝对路径。留空则按上面的顺序自动查找；不会下载主库。 |
 | `maxOutputChars` | `30000` | 单次工具调用返回给模型的最大字符数 |
 
 ## 自测
 
 ```bash
-npm test        # 等价于 node test/selftest.mjs
+npm test         # 干净克隆自测：只用仓库自带的 docs.sqlite，不要求有主库
+npm run test:full # 有 corpus.sqlite 时的完整集成自测（真实经文、注释、三库轮转等）
+npm run doctor   # 安装环境自检：分别报告文档层与主库是否就绪
 ```
 
-脚本会临时把 `test/stubs` 里的 `@deepseek-ai/*` 桩装到 `node_modules/`，跑完立即删除，
-不污染安装。覆盖：分词/多词/引用解析、三库轮转、offset 翻页、经节直返、7 个工具的
-注册与 `execute`/`render`、非法参数与数据库缺失路径。
+测试会临时把 `test/stubs` 里的 `@deepseek-ai/*` 桩装到 `node_modules/`，跑完立即删除，
+不污染安装。`npm test` 覆盖：无主库时的 `kb_docs` / `kb_doc` / `kb_search(scope=docs)`、
+`scope=all` 的文档层降级与警告、经文工具的可操作报错、`kb_stats` 的未获取字段、7 个工具的
+注册及配置错误路径。`npm run test:full` 另外覆盖真实主库的分词/多词/引用解析、三库轮转、
+offset 翻页、经节直返与所有工具渲染；主库查找不到时会失败，这是预期行为。
 
 ## 目录
 
@@ -113,10 +165,12 @@ lib/format.js        输出 schema + 模型可见文本渲染
 lib/index.js         Cordis 插件：Config + apply + 7 个工具注册
 data/docs.sqlite     随插件发布的文档层库
 scripts/build-docs.mjs  由 docs.jsonl 重建 data/docs.sqlite
+scripts/doctor.mjs   安装后自检（文档层 / 主库）
 docs/SPEC.md         数据库结构与字段契约
 docs/REBUILD.md      知识库重建流程（ingest → build_db → build-docs → selftest）
 cordis.patch.yml     bundle 补丁层
-test/selftest.mjs    单进程自测
+test/docs-only.mjs   无主库的干净克隆自测（npm test）
+test/selftest.mjs    完整主库集成自测（npm run test:full）
 ```
 
 ## 已知限制
@@ -126,8 +180,13 @@ test/selftest.mjs    单进程自测
 - 源语料里同一 `@经节@` 标注常被重复入库（全库 2264 组），查询层返回前按原文去重。
 - `约翰福音 7:53` 在源语料里缺失，属数据层事实，插件不补造。
 - `docs.sqlite` 与主库的文档表若版本不一致，文档层以 `docs.sqlite` 为准。
+- 从公开仓库安装但未额外配置 `corpus.sqlite` 时，只包含文档层能力；经文与注释工具会给出
+  缺少主库的指引，不会联网下载数据。
+- 若两台机器使用各自的 `DSH_HOME`，自动查找不会跨机器生效；需复制主库并设置 `dbPath` 或
+  `SHENGDAO_KB_DB`。
 
 ## 版权
 
-`corpus.sqlite` 含《SDA 圣经注释》中文全文与怀爱伦著作，仅供个人查经学习；
-**不要把这个库推到公开仓库**。`data/docs.sqlite` 同理，若要公开仓库，请先确认授权。
+`corpus.sqlite` 含《SDA 圣经注释》中文全文与怀爱伦著作，仅供个人查经学习。
+**不要把这个主库推到公开仓库**；自行准备或复制前请确认你有权使用。
+随仓库发布的 `data/docs.sqlite` 同样仅供个人查经学习，不因代码的 MIT 授权而改变其语料权利归属。

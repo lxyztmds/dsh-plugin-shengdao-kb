@@ -267,9 +267,19 @@ await t('非法参数抛可读错误', async () => {
   await assert.rejects(() => tool.execute({ book: '诗篇', ch: 139, v: 999 }, {}), /查不到/)
   await assert.rejects(() => tool.execute({ book: '', ch: 1, v: 1 }, {}), /book 不能为空/)
 })
-await t('数据库路径错误时给出可操作提示', async () => {
+await t('主库路径错误时经文工具报错，文档工具仍可用', async () => {
   const tools = collect({ dbPath: 'C:/nope/corpus.sqlite' })
-  await assert.rejects(() => tools.get('kb_stats').execute({}, {}), /找不到知识库数据库/)
+  await assert.rejects(
+    () => tools.get('kb_books').execute({}, {}),
+    (e) => e.code === 'SHENGDAO_KB_MAIN_MISSING' && /shengdao-kb\.dbPath/.test(e.message),
+  )
+  await assert.rejects(() => tools.get('kb_search').execute({ q: '安息日', scope: 'all' }, {}), /找不到知识库数据库/)
+  assert.equal((await tools.get('kb_docs').execute({}, {})).total, 101)
+  const hits = await tools.get('kb_search').execute({ q: '安息日', scope: 'docs', limit: 3 }, {})
+  assert.ok(hits.total > 0 && hits.hits.every((h) => h.type === 'doc'))
+  const stats = await tools.get('kb_stats').execute({}, {})
+  assert.equal(stats.mainAvailable, false)
+  assert.match(renderText(tools.get('kb_stats'), {}, stats), /仅文档层可用/)
 })
 await t('maxOutputChars 生效但不截断正常返回', async () => {
   const tool = collect({ maxOutputChars: 2000 }).get('kb_chapter')

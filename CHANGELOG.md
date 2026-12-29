@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## 1.2.0
+
+- 修复从 GitHub 安装后因缺少主库 `corpus.sqlite` 导致**所有**工具都不可用的问题：
+  文档层改为独立可打开的连接，`kb_docs` / `kb_doc` / `kb_search(scope=docs)` 在干净克隆中即可工作。
+- 没有主库时，`kb_search(scope=all)` 仅检索自带文档层并返回 `warnings`；`kb_books` /
+  `kb_verse` / `kb_chapter` 及经文/注释检索抛出带配置指引的 `SHENGDAO_KB_MAIN_MISSING`。
+- `kb_stats` 支持仅文档层模式：`mainAvailable: false`，主库计数返回 `null` 而非 0，并指出
+  缺少的是可选主库 `corpus.sqlite`。
+- 主库自动查找新增 `$DSH_HOME/shengdao-kb/kb/data/corpus.sqlite`，同机另一个 DSH 安装可直接
+  复用已有本地知识库；显式配置了错误 `dbPath` 时仍直接报错，不静默回退。
+- 新增 `npm test`（无需主库的干净克隆自测）、`npm run test:full`（完整主库集成自测）和
+  `npm run doctor`（安装场景自检）；README 给出远程安装与主库配置步骤。
+- 打包白名单从整个 `data/` 收窄为 `data/docs.sqlite`，防止本机的 `corpus.sqlite` 或
+  SQLite `-wal/-shm` 临时文件被误装进发布包。
+
 ## 1.1.2
 
 - `kb_search` 默认 `limit` 30 → 60（三库各 20 条，约 5,000 字符 / 3,100 token）；上限仍 100，扫读可传 8–30。

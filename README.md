@@ -5,8 +5,9 @@
 并把**文档层**（怀爱伦著作 5 本 / 安德烈圣经注释 67 篇 / 基本信仰二十八条 29 篇，共 101 篇）
 作为 `data/docs.sqlite` 随插件一起发布。
 
-> 两层的分发方式不同：**文档层装好即用**；**主库 `corpus.sqlite`（经文 + 注释，约 134MB）不随公开仓库分发**，需要自备。
-> 没有主库时插件不会整体失效：文档工具照常可用，经文/注释工具会给出明确的配置指引。
+> 两层的分发方式不同：**文档层随仓库装好即用**；**主库 `corpus.sqlite`（经文 + 注释，约 126.5MB）
+> 不放进 git 历史，通过 [GitHub Release v1.2.0](https://github.com/lxyztmds/dsh-plugin-shengdao-kb/releases/tag/v1.2.0) 公开下载**。
+> 没有下载主库时插件不会整体失效：文档工具照常可用，经文/注释工具会给出明确的配置指引。
 
 - 无第三方运行时依赖，只用 Node 内置 `node:sqlite`
 - 无常驻服务、无端口、无子进程
@@ -63,7 +64,7 @@ SQLite 的 `trigram` 分词器**无法匹配少于 3 个字符的查询**，而�
 | 文件 | 来源 | 是否随仓库发布 |
 |---|---|---|
 | `data/docs.sqlite` | 由 `docs.jsonl` 生成（`npm run build:docs`），101 篇 / 1,983 节 / 约 48MB | ✅ 随仓库 |
-| `corpus.sqlite` | 经文 + 注释 + 交叉引用，约 134MB | ❌ 需自备（见下） |
+| `corpus.sqlite` | 经文 + 注释 + 交叉引用，合并 WAL 后的独立单文件，约 126.5MB | ✅ [GitHub Release v1.2.0](https://github.com/lxyztmds/dsh-plugin-shengdao-kb/releases/tag/v1.2.0)（不放进 git 树） |
 
 主库已加载时把 `data/docs.sqlite` `ATTACH` 进来，文档检索读它；主库只提供经文与注释。
 没有主库时，文档工具直接以只读方式打开自带 `data/docs.sqlite`。
@@ -99,8 +100,21 @@ SQLite 的 `trigram` 分词器**无法匹配少于 3 个字符的查询**，而�
    - `kb_stats()` 应返回 `mainAvailable: false`、`docs: 101`，或者主库已找到时 `mainAvailable: true`；
    - `kb_docs()` 应列出 101 篇文档，`kb_doc(1)` 能读到分节正文；
    - `kb_search({ q: '安息日', scope: 'docs' })` 应有文档命中。
-3. 需要经文与注释时，把已有知识库的 `corpus.sqlite`（约 134MB）**私下复制**到那台机器，
-   然后任选一种配置：
+3. 启用经文与注释：从公开 Release 下载主库（已有本机知识库也可直接复用本地文件）：
+   - 主库：[corpus.sqlite](https://github.com/lxyztmds/dsh-plugin-shengdao-kb/releases/download/v1.2.0/corpus.sqlite)
+     （126,517,248 字节，约 126.5MB）
+   - 校验：[SHA256SUMS.txt](https://github.com/lxyztmds/dsh-plugin-shengdao-kb/releases/download/v1.2.0/SHA256SUMS.txt)
+
+     ```text
+     d695ae97819c589f8f0a13583e88e1a04678c8091164e64a0ba0c10d32fcd750  corpus.sqlite
+     ```
+
+     下载后用 `Get-FileHash .\corpus.sqlite -Algorithm SHA256`（Windows）或
+     `sha256sum corpus.sqlite`（Linux/macOS）核对。该文件由 SQLite 在线备份导出并合并 WAL，
+     是可直接读取的独立单文件，不需要附带 `-wal` / `-shm`。
+
+   下载后任选一种方式让插件找到它：
+   - **放到插件目录**：`<插件安装目录>/data/corpus.sqlite`（自动查找顺序第 3 项）；
    - **环境变量**：启动 DSH 前设置 `SHENGDAO_KB_DB` 为该文件的绝对路径；
    - **profile 配置**：在 profile 的 `cordis.patch.yml` 里给插件行补上绝对路径：
 
@@ -117,8 +131,9 @@ SQLite 的 `trigram` 分词器**无法匹配少于 3 个字符的查询**，而�
 4. 再调用 `kb_stats()`：`mainAvailable` 应为 `true`，`kb_verse('创世记', 1, 1)` 应返回正文和注释。
    也可在插件目录运行 `npm run doctor` 查看「文档层 / 主库」各自是否就绪。
 
-> 不要把 `corpus.sqlite` 上传到公开仓库：它超过 GitHub 单文件 100MB 限制，且其中的注释、怀爱伦著作
-> 等语料不在代码的 MIT 授权范围内。跨机器使用时请私下复制文件，不要通过公开仓库分发。
+> 主库放在 GitHub Release 资产中而不是 git 提交里：126.5MB 超过 GitHub 普通单文件 100MB 限制，
+> Release 资产可以完整分发且不会膨胀仓库历史。注释、怀爱伦著作等语料不在代码的 MIT 授权范围内，
+> 使用时仍须遵守原权利人的授权范围。
 
 ### 本地目录安装（开发）
 
@@ -188,5 +203,5 @@ test/selftest.mjs    完整主库集成自测（npm run test:full）
 ## 版权
 
 `corpus.sqlite` 含《SDA 圣经注释》中文全文与怀爱伦著作，仅供个人查经学习。
-**不要把这个主库推到公开仓库**；自行准备或复制前请确认你有权使用。
+本仓库通过 GitHub Release 公开提供该主库，但语料本身不因此转为 MIT 授权；再分发前请确认你对相应语料的权利。
 随仓库发布的 `data/docs.sqlite` 同样仅供个人查经学习，不因代码的 MIT 授权而改变其语料权利归属。

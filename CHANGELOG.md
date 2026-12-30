@@ -14,6 +14,8 @@
   `npm run doctor`（安装场景自检）；README 给出远程安装与主库配置步骤。
 - 打包白名单从整个 `data/` 收窄为 `data/docs.sqlite`，防止本机的 `corpus.sqlite` 或
   SQLite `-wal/-shm` 临时文件被误装进发布包。
+- 主库 `corpus.sqlite` 以公开 GitHub Release 资产分发（不进入 git 树）：由本机库合并 WAL 后导出
+  独立单文件，README 提供下载地址、SHA-256 和三种配置方式。
 
 ## 1.1.2
 
